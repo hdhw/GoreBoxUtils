@@ -21,12 +21,14 @@ Window.query = ""
 Window.showAdvanced = false
 Window.statusLine = "Ready."
 
-local CATEGORIES = { "Physics", "Objects", "GoreDolls", "Sandbox", "Replay", "Interface", "System" }
+local CATEGORIES = { "Physics", "Objects", "GoreDolls", "Sandbox", "Ropes", "Replay", "Interface", "System" }
 local MODULE_TO_CATEGORY = {
     physics = "Physics",
     objects = "Objects",
     goredolls = "GoreDolls",
     sandbox = "Sandbox",
+    console = "Sandbox",
+    ropes = "Ropes",
     replay = "Replay",
     core = "Interface",
 }

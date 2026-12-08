@@ -13,8 +13,12 @@
 
 local Mock = {}
 Mock.root = ""          -- set by the harness to the repository root
+-- Exposed so the Python harness can walk the live object list.
+MockSpawnedList = Mock.spawned
 Mock.log = {}
 Mock.loadErrors = {}
+Mock.consoleCommands = {}
+Mock.consoleCommandsEnabled = true
 Mock.calls = {}         -- "Module.Method" -> call count
 Mock.spawned = {}       -- list of mock GameObjects
 Mock.windowOpen = false
@@ -128,7 +132,15 @@ Debug = opaque("Debug", {
     LogError = function(msg) record("Debug.LogError") end,
     SendChatMessageError = function(msg) end,
     SetConsoleVisible = function(visible) Mock.consoleVisible = visible end,
-    SendConsoleCommand = function(cmd) Mock.lastCommand = cmd end,
+    SendConsoleCommand = function(cmd)
+        record("Debug.SendConsoleCommand")
+        if Mock.consoleCommandsEnabled ~= false then
+            Mock.consoleCommands[#Mock.consoleCommands + 1] = cmd
+            Mock.lastCommand = cmd
+        else
+            error("SendConsoleCommand not available in this build", 0)
+        end
+    end,
 })
 
 Main = opaque("Main", {
@@ -198,7 +210,7 @@ local function newGameObject(name, options)
     go.Transform = go.transform
     go.transform.GameObject = go
 
-    function go.IsValid() return true end
+    function go.IsValid() return go.Active ~= false end
     function go.GetInstanceID() return go.instanceID end
     function go.GetSpawnPath() record("GameObject.GetSpawnPath") return go.spawnPath end
     function go.GetComponent(name)
@@ -502,7 +514,7 @@ Player = opaque("Player", {
         return {
             GetName = function() return "Tester" end,
             GetID = function() return "1" end,
-            GetCharacter = function() return character end,
+            GetCharacter = function() return character.Transform end,
             IsHost = function() return true end,
             Teleport = function(self, position)
                 record("Player.Teleport")
@@ -660,6 +672,27 @@ end
 --- @return table the recorded call log
 function Mock.callLog() return Mock.calls end
 
+--- Spawns a tether-looking object so rope discovery can be exercised.
+function Mock.spawnRope(name, options)
+    options = options or {}
+    local go = newGameObject(name, { spawnPath = options.spawnPath })
+    if options.component then
+        go.components[options.component] = {
+            Name = options.component,
+            GetFields = function() return { "connectedBody", "breakForce" } end,
+            GetField = function(n) return nil end,
+            SetField = function(n, v)
+                record("Component.SetField")
+                go.lastSetField = { name = n, value = v }
+            end,
+        }
+    else
+        go.components.SpringJoint = Mock.newJoint("SpringJoint", 50)
+    end
+    go.Transform.Position = options.position or Mock.vector3(0, 3, 0)
+    return go
+end
+
 function Mock.ClearObjects()
     record("GameObject.ClearObjects")
     Mock.spawned = {}
@@ -675,3 +708,4 @@ function Mock.releaseKey()
 end
 
 return Mock
+

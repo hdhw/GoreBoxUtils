@@ -27,13 +27,13 @@ Target.strategies = {
 function Target.playerTransform()
     local player = Env.player()
     if player == nil then return nil end
-    local ok, character = pcall(function() return player.GetCharacter() end)
-    if ok and character ~= nil then
-        local valid = Env.field(character, "IsValid")
-        if valid == false then return nil end
-        return character
-    end
-    return nil
+    local okLocal, localPlayer = pcall(function() return player.GetLocal() end)
+    if not okLocal or localPlayer == nil then return nil end
+    local ok, character = pcall(function() return localPlayer.GetCharacter() end)
+    if not ok or character == nil then return nil end
+    local valid = Env.field(character, "IsValid")
+    if valid == false then return nil end
+    return character
 end
 
 ---@return Vector3|nil position of the local character

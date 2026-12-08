@@ -134,7 +134,7 @@ def run() -> int:
 
     print("\n== core: module registry ==")
     summary = list(gbus.Registry.summary().values())
-    results.check("five feature modules registered", len(summary) == 5,
+    results.check("seven feature modules registered", len(summary) == 7,
                   f"registered={[m.id for m in summary]}")
     results.check("all feature modules initialised",
                   all(bool(m.enabled) for m in summary if m.id != "replay" or True))
@@ -371,8 +371,140 @@ def run() -> int:
                   f"note={note}")
 
     # severing with no joints in the scene is a no-op, not an error
-    mock.spawned = {plain}
+    mock.ClearObjects()
+    mock.spawnProp("plain_prop", tbl(lua))
     results.check("sever with no joints returns zero", gbus.Physics.severLinks("link") == 0)
+
+    # ------------------------------------------------------- ropes (hot feature)
+    print("\n== ropes ==")
+    mock.ClearObjects()
+    rope_a = mock.spawnRope("Rope_001", tbl(lua, component="SpringJoint", position=mock.vector3(0, 3, 0)))
+    rope_b = mock.spawnRope("Rope_002", tbl(lua, component="SpringJoint", position=mock.vector3(10, 3, 0)))
+    mock.spawnProp("plainprop", tbl(lua, spawnPath="assets/box"))
+
+    found = gbus.Ropes.scan(True)
+    results.check("tether discovery finds named ropes", len(as_list(found)) >= 2,
+                  f"found={len(as_list(found))}")
+
+    settings.set("ropes.cutMode", "both")
+    cut = gbus.Ropes.sever(as_list(found)[0])
+    results.check("sever clears the link field", bool(cut[0]) if isinstance(cut, tuple) else bool(cut),
+                  f"sever={cut}")
+
+    # blast cut over a wide radius covers the second rope too
+    cut = gbus.Ropes.cutNear(mock.vector3(0, 3, 0), 15)
+    results.check("blast cut severs every rope in radius", cut >= 1, f"cut={cut}")
+    remaining = len(as_list(gbus.Ropes.scan(True)))
+    results.check("ropes are removed from the discovery list", remaining == 0,
+                  f"remaining={remaining}")
+
+    # weapon-hit hook: a bullet landing on a tether cuts it
+    mock.ClearObjects()
+    rope_c = mock.spawnRope("Rope_003", tbl(lua, component="SpringJoint", position=mock.vector3(2, 2, 2)))
+    gbus.Ropes.scan(True)
+    gbus.Ropes.state.lastCutAt = 0  # clear the 50 ms per-shot cooldown
+    lua.execute("GBUS.Events.fire('hook:weaponHit', Vector3.New(2, 2, 2), GBUS.Ropes.state.discovered[1].go)")
+    results.check("weapon-hit hook cuts the rope it lands on",
+                  int(gbus.Ropes.state.hookFired) >= 1 and len(as_list(gbus.Ropes.scan(True))) == 0,
+                  f"calls={int(gbus.Ropes.state.hookFired)}")
+
+    # the hook must be a no-op while weapon cutting is off
+    mock.ClearObjects()
+    mock.spawnRope("Rope_004")
+    gbus.Ropes.scan(True)
+    settings.set("ropes.gunCut", False)
+    lua.eval("GBUS.Events.fire('hook:weaponHit', Vector3.New(0, 0, 0), nil)")
+    results.check("weapon cutting respects its toggle",
+                  len(as_list(gbus.Ropes.scan(True))) >= 1)
+    settings.set("ropes.gunCut", True)
+
+    # hotkey
+    mock.ClearObjects()
+    mock.spawnRope("Rope_005", tbl(lua, position=mock.vector3(0, 3, 5)))
+    gbus.Ropes.scan(True)
+    mock.pressKey("C")
+    lua.eval("Update()")
+    gbus.Ropes.state.lastCutAt = 0  # clear the 50 ms per-shot cooldown
+    gbus.Ropes.tick()
+    results.check("cut hotkey severs the nearest rope",
+                  len(as_list(gbus.Ropes.scan(True))) == 0)
+
+    # cutting ropes off a doll
+    mock.ClearObjects()
+    mock.spawnProp("victim", tbl(lua, goreDoll=True))
+    mock.spawnRope("Rope_006", tbl(lua, position=mock.vector3(0, 3, 0)))
+    gbus.Ropes.scan(True)
+    victim = gbus.GoreDolls.selectCurrent()
+    cut = gbus.Ropes.cutOnDoll(victim)
+    results.check("ropes can be cut off a doll", cut >= 1, f"cut={cut}")
+
+    # discovery reporting is honest about what it found
+    report = gbus.Ropes.scan(True)
+    results.check("empty discovery reports zero rather than a fake rope",
+                  len(as_list(gbus.Ropes.scan(True))) == 0)
+
+    # ------------------------------------------------------ console commands
+    print("\n== console commands ==")
+    gbus.Console.send("/rs 15")
+    results.check("snap command forwarded", "/rs 15" in [str(c) for c in mock.consoleCommands.values()])
+    results.check("commands are recorded", int(gbus.Console.state.sent["/rs 15"]) == 1)
+    gbus.Console.send("/rstart")
+    gbus.Console.send("/replay")
+    gbus.Console.send("/freecam")
+    results.check("native recording commands forwarded",
+                  all(c in [str(x) for x in mock.consoleCommands.values()]
+                      for c in ["/rstart", "/replay", "/freecam"]))
+    gbus.Console.send("/ps 0.5")
+    results.check("position snap forwarded", "/ps 0.5" in [str(c) for c in mock.consoleCommands.values()])
+
+    mock.consoleCommands = {}
+    mock.consoleCommandsEnabled = False
+    ok = gbus.Console.send("/divine")
+    results.check("a rejected command is reported, not swallowed", not bool(ok),
+                  f"error={gbus.Console.state.error}")
+    mock.consoleCommandsEnabled = True
+
+    # ------------------------------------------------------ building helpers
+    print("\n== building helpers ==")
+    mock.ClearObjects()
+    props = [mock.spawnProp("wall_a", tbl(lua, spawnPath="assets/wall")),
+             mock.spawnProp("wall_b", tbl(lua, spawnPath="assets/wall")),
+             mock.spawnProp("wall_c", tbl(lua, spawnPath="assets/wall"))]
+    before = len(as_list(mock.spawned))
+    settings.set("target.strategy", "all")
+    settings.set("objects.stackAll", True)
+    settings.set("objects.stackAxis", "y")
+    settings.set("objects.stackOffset", 2)
+    lua.eval("GBUS.Events.fire('action:objects.stack')")
+    results.check("stacker duplicates every target",
+                  len(as_list(mock.spawned)) >= before + 3, f"{before} -> {len(as_list(mock.spawned))}")
+
+    settings.set("objects.snapAngle", 15)
+    lua.globals()["TestList"] = mock.spawned
+    # Every wall starts at a deliberately crooked angle.
+    lua.execute(
+        "for _, go in ipairs(TestList) do "
+        "go.Transform.Rotation = { x = 8, y = 23, z = 41 } "
+        "end")
+    lua.execute("GBUS.Events.fire('action:objects.snap')")
+    rotations = list(lua.execute(
+        "local o = {} for _, go in ipairs(TestList) do o[#o+1] = { go.Transform.Rotation.x, go.Transform.Rotation.y } end return o"
+    ).values())
+    bad = [r for r in rotations if abs(float(r[1]) - 15) > 0.001 or abs(float(r[2]) - 30) > 0.001]
+    results.check("rotation snap rounds each euler axis", not bad, f"sample={rotations[:2]}")
+
+    # ------------------------------------------------------ goredoll crowd
+    print("\n== goredoll crowd ==")
+    mock.ClearObjects()
+    dolls = [mock.spawnProp("citizen_1", tbl(lua, goreDoll=True)),
+             mock.spawnProp("citizen_2", tbl(lua, goreDoll=True)),
+             mock.spawnProp("citizen_3", tbl(lua, goreDoll=True))]
+    for go in as_list(mock.spawned):
+        if go.components.GoreDollMaster:
+            go.components.GoreDollMaster.__paralyzed = False
+    settings.set("goredoll.dollRadius", 500)
+    changed = gbus.GoreDolls.bulkField("Paralyzed")
+    results.check("bulk paralyse reaches every doll", changed >= 3, f"changed={changed}")
 
     # ------------------------------------------------------------ persistence
     print("\n== persistence ==")
@@ -450,6 +582,14 @@ if __name__ == "__main__":
     except Exception:  # pragma: no cover
         traceback.print_exc()
         sys.exit(2)
+
+
+
+
+
+
+
+
 
 
 

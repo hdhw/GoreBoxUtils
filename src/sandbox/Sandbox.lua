@@ -130,11 +130,16 @@ function Sandbox.applyPlayerTweaks()
     return results
 end
 
----@param go GameObject|nil
+---@param go any|nil Transform or GameObject; defaults to the local character
 function Sandbox.teleportMark(go)
     go = go or Sandbox.resolvePlayerObject()
-    local transform = Env.field(go, "Transform")
-    Sandbox.state.teleportMark = transform and Env.field(transform, "Position")
+    if go == nil then return end
+    local position = Env.field(go, "Position")
+    if position == nil then
+        local transform = Env.field(go, "Transform")
+        position = transform and Env.field(transform, "Position")
+    end
+    Sandbox.state.teleportMark = position
 end
 
 ---@return boolean ok

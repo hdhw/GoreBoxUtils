@@ -25,6 +25,16 @@ Replay.requires = {
     scene = { "EnvironmentMaster.GetCurrentScene" },
 }
 
+---@return number milliseconds, monotonically non-decreasing
+local function now()
+    return GBUS.Time.realtime()
+end
+
+--- @return number seconds
+local function nowSeconds()
+    return now() / 1000
+end
+
 Replay.state = {
     recording = false,
     playing = false,

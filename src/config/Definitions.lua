@@ -766,4 +766,387 @@ define({
     step = 1,
 })
 
+--------------------------------------------------------------------------------
+-- Ropes & wires  (the most requested community feature)
+--------------------------------------------------------------------------------
+define({
+    key = "ropes.patterns",
+    type = "string",
+    label = "Object name patterns",
+    desc = "Comma-separated substrings used to recognise tethers. Extend this if your build names ropes differently - the System page shows what was actually found.",
+    module = "ropes",
+    group = "Discovery",
+    order = 1,
+    default = "rope,wire,tether,cable,chain,line,leash",
+    maxLength = 200,
+})
+
+define({
+    key = "ropes.track",
+    type = "boolean",
+    label = "Keep the tether list current",
+    desc = "Re-scan for tethers in the background every two seconds. Off means the list is only refreshed on scene change and on RCV2 spawns.",
+    module = "ropes",
+    group = "Discovery",
+    order = 2,
+    default = false,
+})
+
+define({
+    key = "ropes.rescan",
+    type = "action",
+    label = "Re-scan now",
+    desc = "Forces an immediate discovery pass and reports how many tether objects were found and by which component.",
+    module = "ropes",
+    group = "Discovery",
+    order = 3,
+    default = false,
+})
+
+define({
+    key = "ropes.cutKey",
+    type = "string",
+    label = "Cut hotkey",
+    desc = "Unity key name passed to Input.GetKeyDown. Cuts the tether nearest to your crosshair - works with the RCV2, a gun, or a knife in hand.",
+    module = "ropes",
+    group = "Cutting",
+    order = 4,
+    default = "C",
+    maxLength = 24,
+})
+
+define({
+    key = "ropes.cutMode",
+    type = "enum",
+    label = "How to sever",
+    desc = "'Link' clears the connection and leaves the object; 'Destroy' removes it; 'Both' tries the link first and then removes the object.",
+    module = "ropes",
+    group = "Cutting",
+    order = 5,
+    default = "both",
+    options = {
+        { value = "link", label = "Clear link only" },
+        { value = "destroy", label = "Destroy object" },
+        { value = "both", label = "Link then destroy" },
+    },
+})
+
+define({
+    key = "ropes.gunCut",
+    type = "boolean",
+    label = "Cut on weapon hit",
+    desc = "Uses the OnWeaponHit hook so bullets, knife swings and melee that land on a tether sever it. The System page counts how many times the hook has fired.",
+    module = "ropes",
+    group = "Cutting",
+    order = 6,
+    default = true,
+})
+
+define({
+    key = "ropes.proximity",
+    type = "number",
+    label = "Near-miss radius",
+    desc = "How close a hit must land to a tether to slice it. 0 disables near-miss cutting and only direct hits count.",
+    module = "ropes",
+    group = "Cutting",
+    order = 7,
+    default = 1.5,
+    min = 0,
+    max = 10,
+    step = 0.25,
+})
+
+define({
+    key = "ropes.cutRange",
+    type = "number",
+    label = "Hotkey reach",
+    desc = "Maximum distance along your look direction for the hotkey cut.",
+    module = "ropes",
+    group = "Cutting",
+    order = 8,
+    default = 60,
+    min = 1,
+    max = 500,
+    step = 5,
+})
+
+define({
+    key = "ropes.cutRadius",
+    type = "number",
+    label = "Blast cut radius",
+    desc = "Radius used by 'Cut in radius' and by near-miss cuts.",
+    module = "ropes",
+    group = "Cutting",
+    order = 9,
+    default = 4,
+    min = 0.5,
+    max = 30,
+    step = 0.5,
+})
+
+define({
+    key = "ropes.dollRadius",
+    type = "number",
+    label = "Doll cut radius",
+    desc = "How far around a GoreDoll to look for tethers when cutting ropes off a doll.",
+    module = "ropes",
+    group = "Cutting",
+    order = 10,
+    default = 6,
+    min = 0.5,
+    max = 30,
+    step = 0.5,
+})
+
+define({
+    key = "ropes.cutAll",
+    type = "action",
+    label = "Cut every tether",
+    desc = "Severs all discovered tethers in the scene.",
+    module = "ropes",
+    group = "Cutting",
+    order = 11,
+    default = false,
+})
+
+define({
+    key = "ropes.cutHere",
+    type = "action",
+    label = "Cut within radius of me",
+    desc = "Severs every tether near the local character.",
+    module = "ropes",
+    group = "Cutting",
+    order = 12,
+    default = false,
+})
+
+define({
+    key = "ropes.cutDoll",
+    type = "action",
+    label = "Cut ropes off the selected doll",
+    desc = "Severs tether-like objects around the doll selected in the GoreDoll panel.",
+    module = "ropes",
+    group = "Cutting",
+    order = 13,
+    default = false,
+})
+
+define({
+    key = "ropes.explain",
+    type = "action",
+    label = "Explain what was found",
+    desc = "Logs every discovered tether with the method that found it, so a build with different naming can be added to the pattern list.",
+    module = "ropes",
+    group = "Discovery",
+    order = 14,
+    default = false,
+})
+
+--------------------------------------------------------------------------------
+-- Console commands (native /rs, /ps, /rstart, /replay, /freecam, ...)
+--------------------------------------------------------------------------------
+define({
+    key = "console.playerScale",
+    type = "number",
+    label = "Player scale",
+    desc = "Passed to /setPlayerScale.",
+    module = "console",
+    group = "Commands",
+    order = 1,
+    default = 1,
+    min = 0.2,
+    max = 4,
+    step = 0.05,
+})
+
+define({
+    key = "console.speedStat",
+    type = "integer",
+    label = "Speed stat",
+    desc = "Passed to /setspd. 0 = leave at the value the game already has.",
+    module = "console",
+    group = "Commands",
+    order = 2,
+    default = 0,
+    min = 0,
+    max = 999,
+    step = 1,
+})
+
+define({
+    key = "console.enduranceStat",
+    type = "integer",
+    label = "Endurance stat",
+    desc = "Passed to /setend. 0 = leave unchanged.",
+    module = "console",
+    group = "Commands",
+    order = 3,
+    default = 0,
+    min = 0,
+    max = 999,
+    step = 1,
+})
+
+define({
+    key = "console.dexterityStat",
+    type = "integer",
+    label = "Dexterity stat",
+    desc = "Passed to /setdxt. 0 = leave unchanged.",
+    module = "console",
+    group = "Commands",
+    order = 4,
+    default = 0,
+    min = 0,
+    max = 999,
+    step = 1,
+})
+
+define({
+    key = "console.staminaStat",
+    type = "integer",
+    label = "Stamina stat",
+    desc = "Passed to /setsta. 0 = leave unchanged.",
+    module = "console",
+    group = "Commands",
+    order = 5,
+    default = 0,
+    min = 0,
+    max = 999,
+    step = 1,
+})
+
+--------------------------------------------------------------------------------
+-- Building helpers (Stacker / snap)
+--------------------------------------------------------------------------------
+define({
+    key = "objects.stackOffset",
+    type = "number",
+    label = "Stacker spacing (units)",
+    desc = "Distance between the original and the duplicate when 'Duplicate next to original' is used.",
+    module = "objects",
+    group = "Building",
+    order = 20,
+    default = 2,
+    min = 0.1,
+    max = 20,
+    step = 0.1,
+})
+
+define({
+    key = "objects.stackAxis",
+    type = "enum",
+    label = "Stacker axis",
+    desc = "Direction the duplicate is offset in.",
+    module = "objects",
+    group = "Building",
+    order = 21,
+    default = "y",
+    options = {
+        { value = "x", label = "Right" },
+        { value = "y", label = "Up" },
+        { value = "z", label = "Forward" },
+    },
+})
+
+define({
+    key = "objects.stackAll",
+    type = "boolean",
+    label = "Stack every target",
+    desc = "Off duplicates a single object; on duplicates the whole current target set.",
+    module = "objects",
+    group = "Building",
+    order = 22,
+    default = false,
+})
+
+define({
+    key = "objects.stack",
+    type = "action",
+    label = "Duplicate next to original",
+    desc = "Duplicates the target and drops the copy next to it at the configured spacing - the GMod Stacker workflow the community asked for.",
+    module = "objects",
+    group = "Building",
+    order = 23,
+    default = false,
+})
+
+define({
+    key = "objects.snapAngle",
+    type = "enum",
+    label = "Snap rotation to",
+    desc = "Rounds the target's rotation to the nearest multiple of this angle. Modulo is applied per axis on the euler values the API reports.",
+    module = "objects",
+    group = "Building",
+    order = 24,
+    default = 15,
+    options = {
+        { value = 0, label = "Off" },
+        { value = 5, label = "5 degrees" },
+        { value = 15, label = "15 degrees" },
+        { value = 45, label = "45 degrees" },
+        { value = 90, label = "90 degrees" },
+    },
+})
+
+define({
+    key = "objects.snap",
+    type = "action",
+    label = "Snap target rotation",
+    desc = "Applies the rotation snap to the current target. The game's own /rs command does the same thing through the console bridge.",
+    module = "objects",
+    group = "Building",
+    order = 25,
+    default = false,
+})
+
+--------------------------------------------------------------------------------
+-- GoreDoll crowd helpers
+--------------------------------------------------------------------------------
+define({
+    key = "goredoll.dollRadius",
+    type = "number",
+    label = "Doll action radius",
+    desc = "How close a doll must be for the bulk actions to reach it.",
+    module = "goredolls",
+    group = "Crowd",
+    order = 20,
+    default = 40,
+    min = 1,
+    max = 400,
+    step = 5,
+})
+
+define({
+    key = "goredoll.freezeAll",
+    type = "action",
+    label = "Paralyse / release every doll in radius",
+    desc = "Sets GoreDollMaster.Paralyzed on all dolls nearby. This is the modding API equivalent of turning their AI off - the request behind 'so, no goredolls'.",
+    module = "goredolls",
+    group = "Crowd",
+    order = 21,
+    default = false,
+})
+
+define({
+    key = "goredoll.muteAll",
+    type = "action",
+    label = "Mute / unmute every doll in radius",
+    desc = "Sets GoreDollMaster.Mute on all dolls nearby.",
+    module = "goredolls",
+    group = "Crowd",
+    order = 22,
+    default = false,
+})
+
+define({
+    key = "goredoll.clearBlood",
+    type = "action",
+    label = "Clean blood on dolls in radius",
+    desc = "Sets GoreDollMaster.Blood to 0 on all dolls nearby.",
+    module = "goredolls",
+    group = "Crowd",
+    order = 23,
+    default = false,
+})
+
 return Definitions

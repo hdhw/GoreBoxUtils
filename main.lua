@@ -58,6 +58,7 @@ local CORE = {
     { path = "src/core/Util.lua", into = "Util", note = "utility helpers" },
     { path = "src/core/Log.lua", into = "Log", note = "logger" },
     { path = "src/core/Json.lua", into = "Json", note = "json codec" },
+    { path = "src/core/Time.lua", into = "Time", note = "clock" },
     { path = "src/core/Env.lua", into = "Env", note = "environment facade" },
     { path = "src/core/Events.lua", into = "Events", note = "event bus" },
     { path = "src/core/Target.lua", into = "Target", note = "target resolver" },
@@ -76,6 +77,8 @@ local FEATURE = {
     { path = "src/objects/Objects.lua", into = "Objects", note = "objects module" },
     { path = "src/goredolls/GoreDolls.lua", into = "GoreDolls", note = "goredoll module" },
     { path = "src/sandbox/Sandbox.lua", into = "Sandbox", note = "sandbox module" },
+    { path = "src/sandbox/Console.lua", into = "Console", note = "console bridge" },
+    { path = "src/ropes/Ropes.lua", into = "Ropes", note = "rope cutting" },
     { path = "src/replay/Replay.lua", into = "Replay", note = "replay module" },
     { path = "src/config/Definitions.lua", into = "Definitions", note = "setting definitions" },
     { path = "src/config/Actions.lua", into = "Actions", note = "action dispatcher" },
@@ -154,6 +157,7 @@ local function boot()
     end
 
     GBUS.Store.init()
+    GBUS.Time.init()
     local stored, loadError = GBUS.Store.load()
     if stored ~= nil then
         local applied = GBUS.Settings.restore(stored)
@@ -171,6 +175,10 @@ local function boot()
         "Pose capture, doll listing and behaviour writes.")
     registerFeature("Sandbox", "sandbox", "Sandbox utilities",
         "Environment, scene, spawn and player conveniences.")
+    registerFeature("Console", "console", "Console commands",
+        "One-click access to the game's own /rs, /ps, /rstart, /replay and /freecam commands.")
+    registerFeature("Ropes", "ropes", "Rope & wire cutting",
+        "Discover and sever tethers: on weapon hit, on hotkey, in a radius, or per doll.")
     registerFeature("Replay", "replay", "Replay utilities",
         "Transform timeline recording and playback.")
 
@@ -288,6 +296,21 @@ function FixedUpdate(dt)
         steps = steps + 1
     end
     if steps >= 3 then tickAccumulator = 0 end
+end
+
+function OnWeaponHit(hitPos, target)
+    if not booted then return end
+    GBUS.Events.fire("hook:weaponHit", hitPos, target)
+end
+
+function OnWeaponFire()
+    if not booted then return end
+    GBUS.Events.fire("hook:weaponFire")
+end
+
+function OnRC2Spawn(objTransform)
+    if not booted then return end
+    GBUS.Events.fire("hook:rc2Spawn", objTransform)
 end
 
 function OnGUI()

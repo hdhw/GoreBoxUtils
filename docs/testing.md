@@ -7,7 +7,20 @@ python -m pip install lupa
 python tests/run_tests.py            # add --verbose for per-check output
 ```
 
-The suite has **70 checks in two scenarios**.
+The suite has **87 checks in two scenarios**.
+
+Run from the repository root:
+```powershell
+python tests/run_tests.py            # summary
+python tests/run_tests.py --verbose  # every check named
+```
+
+Expected tail of a clean run:
+```
+passed: 80   failed: 0   skipped: 0
+== scenario: unsupported build (no game API) ==
+passed: 7   failed: 0   skipped: 0
+```
 
 ### Scenario 1 â€” mock build
 
@@ -90,3 +103,4 @@ Open a map (Legacy is the lightest), press `F8`, then:
 - Nothing polls more than once per second except the optional joint re-scan (2 s).
 - The recorder allocates one frame per sample interval, bounded at 600 frames; combined object
   transform tables are size-capped in `Objects` (400 entries) and `Transform` walk (2048 bones).
+

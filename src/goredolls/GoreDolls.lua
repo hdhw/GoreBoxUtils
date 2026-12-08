@@ -272,4 +272,41 @@ function GoreDolls.dispose()
     GoreDolls.state.poses = {}
 end
 
+--- Applies one GoreDollMaster field to every doll within the action radius.
+--- Used by "paralyse / mute / clean blood" bulk actions - the practical way to
+--- switch a crowd's AI off, which is what the 'so, no goredolls' thread asks
+--- for (the API exposes GoreDollMaster.Paralyzed, not a separate AI toggle).
+---@param field string GoreDollMaster member name
+---@param value any value to write; nil flips the current value
+---@return integer dolls changed
+function GoreDolls.bulkField(field, value)
+    if not Util.isText(field) then return 0 end
+    local dolls = GoreDolls.all()
+    local origin = Target.playerPosition()
+    local radius = GBUS.Settings.get("goredoll.dollRadius")
+    local changed = 0
+    for _, go in ipairs(dolls) do
+        local transform = Env.field(go, "Transform")
+        local position = transform and Env.field(transform, "Position")
+        local inRange = true
+        if position ~= nil and origin ~= nil then
+            local dx = Env.axis(position, "x", 0) - Env.axis(origin, "x", 0)
+            local dy = Env.axis(position, "y", 0) - Env.axis(origin, "y", 0)
+            local dz = Env.axis(position, "z", 0) - Env.axis(origin, "z", 0)
+            inRange = math.sqrt(dx * dx + dy * dy + dz * dz) <= radius
+        end
+        if inRange then
+            local master = GoreDolls.masterOf(go)
+            if master ~= nil then
+                local next = value
+                if next == nil then
+                    next = not (GBUS.Env.field(master, field) == true)
+                end
+                if GBUS.Env.setField(master, field, next) then changed = changed + 1 end
+            end
+        end
+    end
+    return changed
+end
+
 return GoreDolls

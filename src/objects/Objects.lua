@@ -244,4 +244,63 @@ function Objects.dispose()
     Objects.state.baselines = {}
 end
 
+--- Rounds each euler axis of the target's rotation to the nearest multiple of
+--- `degrees`. The Transform API reports rotation as euler degrees, so this is a
+--- plain modulo - it never invents an axis order or a quaternion.
+---@param targets table array of GameObjects
+---@param degrees number
+---@return integer objects snapped
+function Objects.snapRotation(targets, degrees)
+    degrees = Util.num(degrees, 0)
+    if degrees <= 0 then return 0 end
+    if not GBUS.Capabilities.has("Transform.Rotation") then return 0 end
+    local snapped = 0
+    for _, go in ipairs(targets or {}) do
+        local transform = Env.field(go, "Transform")
+        if transform == nil then
+            -- fall through to the next target
+        else
+            local rotation = Env.field(transform, "Rotation")
+            if rotation ~= nil then
+                local x = Util.round(Env.axis(rotation, "x", 0) / degrees) * degrees
+                local y = Util.round(Env.axis(rotation, "y", 0) / degrees) * degrees
+                local z = Util.round(Env.axis(rotation, "z", 0) / degrees) * degrees
+                if GBUS.Env.setField(transform, "Rotation", Env.newVector3(x, y, z)) then
+                    Objects.remember(go)
+                    snapped = snapped + 1
+                end
+            end
+        end
+    end
+    return snapped
+end
+
+--- Drops a duplicate next to the original - the "Stacker" request.
+---@param go GameObject
+---@param axis string "x" | "y" | "z"
+---@param spacing number
+---@return GameObject|nil the clone
+function Objects.stack(go, axis, spacing)
+    if go == nil then return nil end
+    if not GBUS.Capabilities.has("GameObject.Copy") then return nil end
+    local copy = nil
+    pcall(function() copy = go.Copy(go) end)
+    if copy == nil then
+        pcall(function() copy = GBUS.Env.gameObject().Copy(go) end)
+    end
+    if copy == nil then return nil end
+    local transform = Env.field(copy, "Transform")
+    local position = transform and Env.field(transform, "Position")
+    if position ~= nil then
+        local shifted = Env.newVector3(
+            Env.axis(position, "x", 0) + (axis == "x" and spacing or 0),
+            Env.axis(position, "y", 0) + (axis == "y" and spacing or 0),
+            Env.axis(position, "z", 0) + (axis == "z" and spacing or 0))
+        GBUS.Env.setField(transform, "Position", shifted)
+    end
+    Objects.remember(copy)
+    Objects.state.lastAction = "stacked " .. Target.describe(go)
+    return copy
+end
+
 return Objects

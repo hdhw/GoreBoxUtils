@@ -9,7 +9,7 @@ It adds no DLLs, no executable patches and no asset overrides: `safeMode` stays 
 
 | | |
 |---|---|
-| Mod version | 1.0.0 |
+| Mod version | 1.1.0 |
 | GoreBox version | V1.16.5.x / Update 2.1.0.x (â€œGoreBox Animosityâ€, default Steam branch) |
 | API | MoonSharp Lua (see [docs/api-research.md](docs/api-research.md)) |
 | Runtime dependency | none |
@@ -32,6 +32,28 @@ Five feature modules, each independently switchable in the mod's own **System** 
   has no writable link field).
 - `Physic.IgnoreCollision` helper for the current target vs. the player character.
 - `GameObject.ClearObjects()` shortcut for wiping Lua-spawned objects.
+
+### Ropes & wires — the top community request
+Sourced from Steam General Discussions, verbatim:
+
+> *"Rope physics" — "they should add it so when you have a sharp melee and hit or a gun and shoot
+> a rope it brakes"* (cmetris12, 1 upvote)
+> *"I agree, i can't remove ropes when i attach some to a goredoll, meaning i have to delete it to
+> even remove them."* (Cup, upvoted reply)
+> *"How do i remove rope from npcs? And pls add handcuffs"* (Smith, 1 upvote)
+> *"how to remove a rope from gordoll"* (James Sunderland, x3 duplicate threads)
+
+- **Cut on weapon hit.** A gunshot, knife swing or blast that lands on a tether severs it, using
+  the documented `OnWeaponHit(hitPos, target)` hook. A near-miss radius lets a shot slice through
+  without a pixel-perfect hit, and a 50 ms cooldown stops one bullet deleting every rope at once.
+- **Cut hotkey** (default `C`) with the RCV2 — or any tool — in hand: severs the tether nearest to
+  your crosshair along the look ray.
+- **Blast cut**: everything within a radius, plus a bulk "cut every tether".
+- **Cut ropes off a GoreDoll** — answers "i can't remove ropes when i attach some to a goredoll".
+- **Honest discovery**: user-editable name patterns plus component scanning; the *Explain* action
+  logs every tether found and which method matched it, so a build with different naming is one
+  edit away. Limits disclosed: it cannot *create* ropes, because there is no documented spawn
+  path for them.
 
 ### Objects
 - Save a target (or every target) as a named collection â€” spawn path + position + rotation + scale.
@@ -75,6 +97,23 @@ A transform-level recorder and player â€” **not** a video encoder:
   disable switches, the mod log.
 - Configuration persists through Unity PlayerPrefs (or the mod folder, if the build allows
   file writes) and is restored on load.
+
+### Console bridge
+The game already ships commands that answer two more community asks — they are just not
+discoverable. GoreBoxUtils surfaces them as buttons, each labelled with the exact command it runs:
+
+| Community ask | Command | What it does |
+|---|---|---|
+| *"the game really needs the Fixed Angles system"* (YoprixFine, "We need a new building system") | `/rs [degrees]` | Rotation snap for RCV2 placement |
+| *"theres no grid snapping or anything, so walls are pretty hard to make"* (Lightz, "build mode could be better atm") | `/ps [units]` | Position snap grid |
+| Machinima / recording requests | `/rstart` `/rstop` `/replay` | The game's native motion recording |
+| Cinematic camera | `/freecam` | Detached camera, right-drag to orbit |
+| Convenience | `/give Toolgun`, `/divine`, `/heal`, `/navgenerate`, `/openConsole` | — |
+| Stats & scale | `/setPlayerScale`, `/setspd`, `/setend`, `/setdxt`, `/setsta` | Gym overrides without grinding |
+
+Also addressable through the API without console commands: **Stacker** (duplicate next to the
+original at a configurable axis + spacing) and **rotation snapping** (`Transform.Rotation`),
+both in the Objects panel.
 
 ---
 
@@ -203,3 +242,40 @@ API surface verified against:
 See [docs/api-research.md](docs/api-research.md) for the full provenance of every symbol used.
 
 
+
+
+## 1.1.0 — 2026-12-08
+
+Driven by what the community actually asks for in Steam General Discussions.
+
+**Ropes & wires (new module)**
+- Cut on weapon hit through the `OnWeaponHit(hitPos, target)` hook: bullets, knives and blasts
+  sever a tether, with a configurable near-miss radius and a 50 ms per-shot cooldown.
+- Cut hotkey (default `C`) with any tool in hand - severs the tether nearest to the crosshair.
+- Blast cut within a radius, cut every tether, cut ropes off a GoreDoll.
+- Discovery is user-extensible: editable name patterns plus component scanning, and an
+  *Explain* action that logs every tether and the method that found it.
+- Disclosed limit: ropes cannot be *created*, because there is no documented spawn path.
+
+**Console bridge (new module)**
+- `Debug.SendConsoleCommand` wrappers for `/rs`, `/ps`, `/rstart`, `/rstop`, `/replay`,
+  `/freecam`, `/give Toolgun`, `/divine`, `/heal`, `/navgenerate`, `/openConsole`,
+  `/setPlayerScale`, `/setspd`, `/setend`, `/setdxt`, `/setsta`.
+- Every button shows the exact command, is capability-gated, and reports rejection.
+
+**Objects**
+- Stacker: duplicate next to the original along a configurable axis and spacing.
+- Rotation snapping on the euler axes the API reports.
+
+**GoreDolls**
+- Bulk actions within a radius: paralyse / release, mute / unmute, clean blood.
+
+**Core**
+- New `Core.Time` clock module. Without it every relative timestamp was zero and every
+  cooldown in the mod fired forever.
+- Fixed `Target.playerTransform`, which called `GetCharacter()` on the `Player` singleton
+  instead of on `Player.GetLocal()`.
+
+**Tests**
+- 87 checks: rope discovery / sever / weapon-hit hook / hotkey / cut-off-doll, console command
+  forwarding and rejection, stacker, rotation snapping, bulk doll fields.

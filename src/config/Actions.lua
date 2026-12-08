@@ -1,4 +1,4 @@
----
+﻿---
 --- GoreBoxUtils.Config.Actions
 --- Maps the action buttons / setting changes declared in Definitions.lua to
 --- real feature calls. Keeping this in one place makes it obvious which UI
@@ -9,6 +9,7 @@
 local GBUS = GBUS
 local Util = GBUS.Util
 local Log = GBUS.Log
+local Env = GBUS.Env
 
 local Actions = {}
 
@@ -297,5 +298,184 @@ function Actions.bind()
         end)
     end
 end
+
+--------------------------------------------------------------------------------
+-- Console commands (the game's own /rs, /ps, /rstart, /replay, /freecam, ...)
+-- and everything added after the first release.
+--
+-- Appended into Actions.handlers so the two lists can never be split by a
+-- misplaced `return`.
+--------------------------------------------------------------------------------
+
+local function extend(map)
+    for key, fn in pairs(map) do
+        Actions.handlers[key] = fn
+    end
+end
+
+extend({
+    ["console.snapRotation"] = function()
+        report(GBUS.Console.run("/rs 15") and "rotation snap -> 15 deg" or "command rejected")
+    end,
+
+    ["console.snapPosition"] = function()
+        report(GBUS.Console.run("/ps 1") and "position snap -> 1 unit" or "command rejected")
+    end,
+
+    ["console.recordStart"] = function()
+        report(GBUS.Console.run("/rstart") and "native recording started" or "command rejected")
+    end,
+
+    ["console.recordStop"] = function()
+        report(GBUS.Console.run("/rstop") and "native recording stopped" or "command rejected")
+    end,
+
+    ["console.recordReplay"] = function()
+        report(GBUS.Console.run("/replay") and "replaying native recording" or "command rejected")
+    end,
+
+    ["console.freecam"] = function()
+        report(GBUS.Console.run("/freecam") and "free camera toggled" or "command rejected")
+    end,
+
+    ["console.toolgun"] = function()
+        report(GBUS.Console.run("/give Toolgun") and "RCV2 respawned" or "command rejected")
+    end,
+
+    ["console.navmesh"] = function()
+        report(GBUS.Console.run("/navgenerate") and "navmesh regenerated" or "command rejected")
+    end,
+
+    ["console.playerScale"] = function()
+        local value = GBUS.Settings.get("console.playerScale")
+        report(GBUS.Console.run("/setPlayerScale " .. Env.formatNumber(value, 2))
+            and ("player scale -> " .. tostring(value)) or "command rejected")
+    end,
+
+    ["console.stats"] = function()
+        local sent = 0
+        local stats = {
+            { cmd = "/setspd", value = GBUS.Settings.get("console.speedStat") },
+            { cmd = "/setend", value = GBUS.Settings.get("console.enduranceStat") },
+            { cmd = "/setdxt", value = GBUS.Settings.get("console.dexterityStat") },
+            { cmd = "/setsta", value = GBUS.Settings.get("console.staminaStat") },
+        }
+        for _, entry in ipairs(stats) do
+            if entry.value > 0 then
+                if GBUS.Console.run(entry.cmd .. " " .. tostring(math.floor(entry.value))) then
+                    sent = sent + 1
+                end
+            end
+        end
+        report(("wrote %d stat command(s)"):format(sent))
+    end,
+
+    ----------------------------------------------------------------------------
+    -- Ropes & wires
+    ----------------------------------------------------------------------------
+    ["ropes.rescan"] = function()
+        local found = GBUS.Ropes.scan(true)
+        if #found == 0 then
+            report("no tether objects matched - try editing the name patterns")
+            return
+        end
+        local components = GBUS.Ropes.components()
+        report(("%d tether object(s), %d component type(s): %s"):format(
+            #found, #components, table.concat(components, ", ")))
+    end,
+
+    ["ropes.cutAll"] = function()
+        local found = GBUS.Ropes.scan(false)
+        local cut = 0
+        for _, entry in ipairs(found) do
+            if GBUS.Ropes.sever(entry) then cut = cut + 1 end
+        end
+        report(("cut %d of %d"):format(cut, #found))
+    end,
+
+    ["ropes.cutHere"] = function()
+        local origin = GBUS.Target.playerPosition()
+        local cut = GBUS.Ropes.cutNear(origin, GBUS.Settings.get("ropes.cutRadius"))
+        report(("cut %d tether(s) nearby"):format(cut))
+    end,
+
+    ["ropes.cutDoll"] = function()
+        local go = GBUS.GoreDolls.selectCurrent()
+        if go == nil then
+            report("no doll selected")
+            return
+        end
+        local cut = GBUS.Ropes.cutOnDoll(go)
+        report(("cut %d tether(s) off the doll"):format(cut))
+    end,
+
+    ["ropes.explain"] = function()
+        local found = GBUS.Ropes.scan(true)
+        Log.info("tether discovery: %d object(s)", #found)
+        for i, entry in ipairs(found) do
+            if i > 40 then
+                Log.info("  ... and %d more", #found - 40)
+                break
+            end
+            Log.info("  [%s] %s (component: %s)", entry.source, entry.name,
+                tostring(entry.component or "none"))
+        end
+        report(("%d tether object(s) logged"):format(#found))
+    end,
+
+    ----------------------------------------------------------------------------
+    -- Building helpers
+    ----------------------------------------------------------------------------
+    ["objects.stack"] = function()
+        local targets = GBUS.Objects.currentTargets()
+        if #targets == 0 then
+            report("no target selected")
+            return
+        end
+        if not GBUS.Settings.get("objects.stackAll") then
+            targets = { targets[1] }
+        end
+        local axis = GBUS.Settings.get("objects.stackAxis")
+        local spacing = GBUS.Settings.get("objects.stackOffset")
+        local created = 0
+        for _, go in ipairs(targets) do
+            if GBUS.Objects.stack(go, axis, spacing) then created = created + 1 end
+        end
+        report(("stacked %d object(s)"):format(created))
+    end,
+
+    ["objects.snap"] = function()
+        local angle = GBUS.Settings.get("objects.snapAngle")
+        if angle == 0 then
+            report("rotation snap is off")
+            return
+        end
+        local targets = GBUS.Objects.currentTargets()
+        if #targets == 0 then
+            report("no target selected")
+            return
+        end
+        local snapped = GBUS.Objects.snapRotation(targets, angle)
+        report(("snapped %d object(s) to %d deg"):format(snapped, angle))
+    end,
+
+    ----------------------------------------------------------------------------
+    -- GoreDoll crowd helpers
+    ----------------------------------------------------------------------------
+    ["goredoll.freezeAll"] = function()
+        local changed = GBUS.GoreDolls.bulkField("Paralyzed")
+        report(("paralyzed %d doll(s) - run again to release"):format(changed))
+    end,
+
+    ["goredoll.muteAll"] = function()
+        local changed = GBUS.GoreDolls.bulkField("Mute")
+        report(("muted %d doll(s)"):format(changed))
+    end,
+
+    ["goredoll.clearBlood"] = function()
+        local changed = GBUS.GoreDolls.bulkField("Blood", 0)
+        report(("cleaned %d doll(s)"):format(changed))
+    end,
+})
 
 return Actions
