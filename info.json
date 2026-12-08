@@ -1,0 +1,10 @@
+{
+  "name": "GoreBoxUtils",
+  "description": "Modular sandbox toolkit: physics, object, GoreDoll, sandbox and replay utilities behind a native-feeling settings UI.",
+  "mainScript": "main.lua",
+  "version": "1.0.0",
+  "active": true,
+  "unloadOnError": true,
+  "safeMode": true,
+  "isPlugin": false
+}
