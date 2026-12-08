@@ -82,7 +82,7 @@ A transform-level recorder and player â€” **not** a video encoder:
 
 ### Windows (Steam)
 1. Download `dist/GoreBoxUtils.zip` from the
-   [releases page](https://github.com/OWNER/GoreBoxUtils/releases) or build it yourself with
+   [releases page](https://github.com/hdhw/GoreBoxUtils/releases) or build it yourself with
    `python tools/build.py`.
 2. Extract it into:
    ```
@@ -194,3 +194,4 @@ API surface verified against:
 - existing community mods (`vqbish/GoreBox-Explorer`, `GapAPK/Console-GoreBox-Mod`).
 
 See [docs/api-research.md](docs/api-research.md) for the full provenance of every symbol used.
+

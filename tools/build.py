@@ -21,9 +21,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIST = os.path.join(ROOT, "dist")
 
 
+SKIP_DIRS = {".git", "__pycache__", ".venv", "venv", "dist"}
+
+
 def included(path: str) -> bool:
     rel = os.path.relpath(path, ROOT).replace("\\", "/")
-    if rel.startswith("dist/"):
+    parts = rel.split("/")
+    if parts[0] in SKIP_DIRS:
         return False
     return True
 
