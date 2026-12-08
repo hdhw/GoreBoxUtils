@@ -93,7 +93,14 @@ A transform-level recorder and player â€” **not** a video encoder:
 3. Launch GoreBox. The mods system scans that folder at startup.
 4. In game, press `F8` to open the panel.
 
-Alternative: extract to a scratch folder, then drag `GoreBoxUtils` into the Mods folder yourself.
+On Windows you can also run the installer, which does the copy for you:
+
+`powershell
+powershell -ExecutionPolicy Bypass -File tools\install.ps1
+`
+
+It installs Mods\\GoreBoxUtils plus an optional Mods\\GBUS_SelfTest probe folder, and
+replaces an existing install atomically so a failed copy can never leave the mod half-written.
 The same layout applies on Linux/macOS; see
 [the wiki paths](https://gorebox.wiki/mods/install-pc/) for the LocalLow equivalents.
 
@@ -194,4 +201,5 @@ API surface verified against:
 - existing community mods (`vqbish/GoreBox-Explorer`, `GapAPK/Console-GoreBox-Mod`).
 
 See [docs/api-research.md](docs/api-research.md) for the full provenance of every symbol used.
+
 
